@@ -2,6 +2,7 @@ package io.github.lincolnpontes.alorh;
 
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Base64;
@@ -30,6 +31,21 @@ final class NativeShares {
         Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT,text).putExtra(Intent.EXTRA_TITLE,"Resumo do contracheque");
         activity.startActivity(Intent.createChooser(send,"Compartilhar resumo"));
+    }
+    void whatsapp(String phone,String text,Result result){
+        final Uri uri;
+        try { uri=Uri.parse(NativePolicy.whatsappUrl(phone,text)); }
+        catch(IllegalArgumentException error){result.finish(false,error.getMessage());return;}
+        // Target WhatsApp itself: no browser redirect, share sheet or contact picker.
+        // startActivity works without package queries; try Business only if regular WhatsApp is absent.
+        for(String target:new String[]{"com.whatsapp","com.whatsapp.w4b"}){
+            try {
+                activity.startActivity(new Intent(Intent.ACTION_VIEW,uri).setPackage(target));
+                result.finish(true,"");return; // Conversation opened; sending is the user's action.
+            }catch(ActivityNotFoundException missing){ /* Try the other supported WhatsApp package. */ }
+            catch(SecurityException denied){result.finish(false,"O Android bloqueou a abertura do WhatsApp.");return;}
+        }
+        result.finish(false,"Instale ou ative o WhatsApp ou WhatsApp Business para abrir a conversa do funcionário.");
     }
     void pdf(String base64,String name,Result result){
         if(preparing){result.finish(false,"Aguarde a preparação do PDF anterior.");return;}

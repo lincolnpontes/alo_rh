@@ -1,6 +1,6 @@
 # Alô RH para Android
 
-APK independente do instalador WebAPK/Chrome. Pacote permanente `io.github.lincolnpontes.alorh`, versão 1.4.3, versionCode 4. Interface web empacotada localmente com WebViewAssetLoader, seguindo a estrutura do Alô Cozinha. Backend, autorização por pessoa/PIN e protocolo de sincronização permanecem no Google Apps Script.
+APK independente do instalador WebAPK/Chrome. Pacote permanente `io.github.lincolnpontes.alorh`, versão 1.4.4, versionCode 5. Interface web empacotada localmente com WebViewAssetLoader, seguindo a estrutura do Alô Cozinha. Backend, autorização por pessoa/PIN e protocolo de sincronização permanecem no Google Apps Script.
 
 ## Instalação e atualizações
 
@@ -10,7 +10,7 @@ Atualizações nativas exigem outro APK, assinado com **a mesma chave** e versio
 
 ## Compilação neste computador
 
-Execute `./build-apk.ps1` na raiz. Requer Android Studio JBR, SDK 36 e build-tools 36.0.0. O script executa testes Java, lint, build release e verificação da assinatura; copia o resultado para `dist/Alo-RH-v1.4.3.apk`.
+Execute `./build-apk.ps1` na raiz. Requer Android Studio JBR, SDK 36 e build-tools 36.0.0. O script executa testes Java, lint, build release e verificação da assinatura; copia o resultado para `dist/Alo-RH-v1.4.4.apk`.
 
 A chave própria e sua configuração ficam apenas em `.local/android-signing/`, ignorada pelo Git. O arquivo privado `signing.json` contém `keystore` (caminho absoluto) e `password`. A chave inicial foi gerada com RSA 3072 e validade de 10.000 dias. Nunca publicar esses arquivos nem incluí-los nos assets. Há uma segunda cópia privada em `.local/apk-2026-10-23/signing-backup/`. Para outro computador, transferir a chave por meio privado e ajustar somente o caminho no JSON.
 
@@ -23,7 +23,7 @@ O script copia uma lista explícita de fontes públicas para uma pasta temporár
 - Rede da WebView limitada ao transporte Apps Script e seu redirecionamento de resposta. Sessões não são copiadas por backup Android ou transferência automática de aparelho.
 - Ponto, quinzena, VT e recibos geram PDF A4 localmente e abrem o compartilhamento nativo do Android. Arquivos ficam em cache privado; FileProvider concede leitura temporária apenas ao documento escolhido. Cópias com mais de 24 horas são removidas na próxima abertura ou exportação. Sem upload automático nem permissão ampla de armazenamento.
 - Exportações JSON/XLSX usam seletor de destino do Android; importações usam o seletor de arquivo, sem pedir acesso amplo ao armazenamento. Limite de exportação: 8 MB.
-- Resumo do contracheque abre o compartilhamento nativo de texto; a pessoa escolhe WhatsApp e o destinatário. Links de conversa continuam abrindo externamente. Botão Voltar fecha diálogos e menus antes de minimizar o app.
+- Resumo do contracheque abre diretamente a conversa do telefone cadastrado, por Intent ACTION_VIEW direcionada ao WhatsApp (ou WhatsApp Business, se o comum não estiver disponível). O texto fica preenchido; a pessoa confirma o envio no WhatsApp. Não abre seletor de contatos nem navegador no APK. Links de conversa continuam abrindo externamente. Botão Voltar fecha diálogos e menus antes de minimizar o app.
 - Ícone adaptativo com imagem preenchendo o fundo, sem fundo branco e sem recuos adicionais. A mesma imagem é usada no ícone legado e no circular.
 
 ## Validação desta entrega

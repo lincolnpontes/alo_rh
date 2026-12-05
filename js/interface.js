@@ -1294,9 +1294,15 @@ function toggleDiv(id) { let el = document.getElementById(id); el.style.display 
     }
 
     function normalizarTelefoneWhatsapp(telefone) {
-        let digitos = String(telefone || '').replace(/\D/g, '');
-        if(digitos.length === 10 || digitos.length === 11) digitos = '55' + digitos;
-        return digitos.length >= 12 ? digitos : '';
+        const entrada = String(telefone || '').trim();
+        if(!/^\+?[\d\s().-]+$/.test(entrada)) return '';
+        let digitos = entrada.replace(/\D/g, '');
+        const internacional = entrada.startsWith('+') || digitos.startsWith('00');
+        if(digitos.startsWith('00')) digitos = digitos.slice(2);
+        if(!internacional && digitos.startsWith('0')) return '';
+        if(!internacional && (digitos.length === 10 || digitos.length === 11)) digitos = '55' + digitos;
+        else if(!internacional && digitos.length < 12) return '';
+        return /^[1-9]\d{7,14}$/.test(digitos) ? digitos : '';
     }
 
     function abrirWhatsappFuncionario(mensagem = '') {
@@ -2558,14 +2564,18 @@ function toggleDiv(id) { let el = document.getElementById(id); el.style.display 
         return linhas.join('\n');
     }
 
-    function enviarContrachequeWhatsapp(funcId, mesRef, vtMesRef, event = null) {
+    async function enviarContrachequeWhatsapp(funcId, mesRef, vtMesRef, event = null) {
         if(event) event.stopPropagation();
         const f = db.funcionarios.find(x => x.id === funcId);
         if(!f) return alert('Funcionário não encontrado.');
-        const texto = montarMensagemContrachequeFuncionario(f, mesRef, vtMesRef);
-        if(window.RHAndroid){window.RHAndroid.shareText(texto);return;}
         const telefone = normalizarTelefoneWhatsapp(f.telefone);
         if(!telefone) return alert('Cadastre um WhatsApp válido para este funcionário.');
+        const texto = montarMensagemContrachequeFuncionario(f, mesRef, vtMesRef);
+        if(window.RHAndroid){
+            try { await window.RHAndroid.openWhatsApp(telefone, texto); }
+            catch(error) { alert(error.message); }
+            return;
+        }
         window.open(`https://wa.me/${telefone}?text=${encodeURIComponent(texto)}`, '_blank');
     }
 

@@ -44,8 +44,25 @@ test('invalid document or remote image fails without loading untrusted resources
  const html=documentClient('vt').generate().replace('<div class="vt-topo">','<div class="vt-topo"><img src="https://untrusted.invalid/logo.png">');
  assert.throws(()=>c.RHDocuments.build(html),/PNG ou JPEG/);
 });
-test('payroll summary uses native text share in APK and preserves WhatsApp web flow',()=>{
+test('payroll summary opens the employee conversation natively and preserves the web recipient',async()=>{
  const c=documentClient('quinzena'),jobs=[];
- c.ctx.window.RHAndroid={shareText:s=>jobs.push(s)};c.run("enviarContrachequeWhatsapp('f0','2026-10','2026-11')");assert.equal(jobs.length,1);assert.match(jobs[0],/Pessoa 01/);assert.match(jobs[0],/2\.500,50/);
- delete c.ctx.window.RHAndroid;c.ctx.window.open=url=>jobs.push(url);c.run("db.funcionarios[0].telefone='83999999999'; enviarContrachequeWhatsapp('f0','2026-10','2026-11')");assert.match(jobs[1],/^https:\/\/wa.me\//);
+ c.run("db.funcionarios[0].telefone='(83) 99999-9999'");
+ c.ctx.window.RHAndroid={openWhatsApp:async(phone,text)=>jobs.push({phone,text})};await c.run("enviarContrachequeWhatsapp('f0','2026-10','2026-11')");assert.equal(jobs.length,1);assert.equal(jobs[0].phone,'5583999999999');assert.match(jobs[0].text,/Pessoa 01/);assert.match(jobs[0].text,/2\.500,50/);
+ delete c.ctx.window.RHAndroid;c.ctx.window.open=url=>jobs.push(url);await c.run("enviarContrachequeWhatsapp('f0','2026-10','2026-11')");const url=new URL(jobs[1]);assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/5583999999999');assert.equal(url.searchParams.get('text'),jobs[0].text);
+});
+test('payroll WhatsApp validates the employee phone before native sharing and shows native errors',async()=>{
+ const c=documentClient('quinzena'),jobs=[];c.ctx.window.RHAndroid={openWhatsApp:async(phone,text)=>{jobs.push({phone,text});throw Error('Instale ou ative o WhatsApp');}};
+ await c.run("db.funcionarios[0].telefone='';enviarContrachequeWhatsapp('f0','2026-10','2026-11')");assert.equal(jobs.length,0);assert.match(c.alerts[0],/Cadastre um WhatsApp válido/);
+ await c.run("db.funcionarios[0].telefone='83999999999';enviarContrachequeWhatsapp('f0','2026-10','2026-11')");assert.equal(jobs.length,1);assert.match(c.alerts[1],/Instale ou ative/);
+});
+test('WhatsApp recipient comes from the selected employee, even with multiple payrolls open',async()=>{
+ const c=documentClient('quinzena',2),jobs=[];c.ctx.window.RHAndroid={openWhatsApp:async(phone,text)=>jobs.push({phone,text})};
+ await c.run("db.funcionarios[0].telefone='83999999999';db.funcionarios[1].telefone='+55 (81) 98888-8888';enviarContrachequeWhatsapp('f1','2026-10','2026-11')");
+ assert.equal(jobs[0].phone,'5581988888888');assert.match(jobs[0].text,/Pessoa 02/);assert.doesNotMatch(jobs[0].text,/Pessoa 01/);
+});
+test('phone formatting preserves country codes and rejects malformed destinations',()=>{
+ const c=documentClient('quinzena');
+ for(const [input,expected] of [['(83) 99999-9999','5583999999999'],['+55 (83) 99999-9999','5583999999999'],['005583999999999','5583999999999'],['+1 (202) 555-0123','12025550123'],['99999-9999',''],['08399999999',''],['numero83999999999',''],['1'.repeat(16),'']]){
+  c.ctx.phone=input;assert.equal(c.run('normalizarTelefoneWhatsapp(phone)'),expected,input);
+ }
 });
