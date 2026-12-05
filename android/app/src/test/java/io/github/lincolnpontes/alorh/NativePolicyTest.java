@@ -26,4 +26,19 @@ public class NativePolicyTest {
         assertFalse(NativePolicy.shareText(null));assertFalse(NativePolicy.shareText(" \n "));
         assertFalse(NativePolicy.shareText("x".repeat(131073)));
     }
+    @Test public void whatsappLinksPreserveRecipientAndExactUnicodeSummary()throws Exception{
+        String text="Olá, João!\nR$ 2.000,00 & bônus + vale #1 🧾";
+        java.net.URI uri=new java.net.URI(NativePolicy.whatsappUrl("5583999999999",text));
+        assertEquals("https",uri.getScheme());assertEquals("wa.me",uri.getHost());assertEquals("/5583999999999",uri.getPath());
+        assertEquals(text,java.net.URLDecoder.decode(uri.getRawQuery().substring(5),"UTF-8"));
+        assertFalse(uri.getRawQuery().contains("&"));assertNull(uri.getFragment());
+    }
+    @Test public void whatsappRejectsPhoneAndQueryInjection(){
+        for(String phone:new String[]{null,"","123","08399999999","5583999999999&phone=1","+5583999999999","1".repeat(16)})
+            assertThrows(IllegalArgumentException.class,()->NativePolicy.whatsappUrl(phone,"Resumo"));
+    }
+    @Test public void whatsappRejectsEmptyOrOversizedPayloads(){
+        for(String text:new String[]{null,""," \n ","x".repeat(32769)})
+            assertThrows(IllegalArgumentException.class,()->NativePolicy.whatsappUrl("5583999999999",text));
+    }
 }

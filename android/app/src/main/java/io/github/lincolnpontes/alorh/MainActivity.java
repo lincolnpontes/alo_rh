@@ -103,6 +103,7 @@ public final class MainActivity extends ComponentActivity {
                     case "external":openExternal(value.getString("url"));break;
                     case "share-pdf":shares.pdf(value.getString("base64"),value.getString("name"),(ok,error)->reply(reply,id,ok,error));break;
                     case "share-text":shares.text(value.getString("text"));break;
+                    case "open-whatsapp":shares.whatsapp(value.optString("phone"),value.optString("text"),(ok,error)->reply(reply,id,ok,error));break;
                     case "save":save(value,id,reply);break;
                     default:throw new IllegalArgumentException();
                 }

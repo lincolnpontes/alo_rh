@@ -21,6 +21,16 @@
         if(!text||text.length>131072)throw new Error('Resumo vazio ou muito grande.');
         send('share-text',{text});
     }
+    function openWhatsApp(phone,text){
+        if(!/^[1-9]\d{7,14}$/.test(phone))return Promise.reject(new Error('Cadastre um WhatsApp válido para este funcionário.'));
+        if(typeof text!=='string'||!text.trim()||text.length>32768)return Promise.reject(new Error('Resumo vazio ou muito grande para o WhatsApp.'));
+        return new Promise((resolve,reject)=>{
+            const id='whatsapp-'+(++sequence),timer=setTimeout(()=>{pending.delete(id);reject(new Error('O Android não confirmou a abertura do WhatsApp. Tente novamente.'));},10000);
+            pending.set(id,{resolve,reject,timer});
+            try { send('open-whatsapp',{id,phone,text}); }
+            catch(error) { clearTimeout(timer);pending.delete(id);reject(error); }
+        });
+    }
     // External links leave the WebView; documents use RHDocuments in both platforms.
     global.open=(url='',target)=>{
         if(url&&url!=='about:blank'){send('external',{url:new URL(url,location.href).href});return null;}
@@ -32,7 +42,7 @@
         // Start reading synchronously: callers may immediately revoke a blob URL after click().
         fetch(link.href).then(response=>response.blob()).then(blob=>saveFile(blob,link.download||'arquivo-alorh')).catch(error=>alert(error.message));
     },true);
-    global.RHAndroid={saveFile,sharePdf,shareText,back(){
+    global.RHAndroid={saveFile,sharePdf,shareText,openWhatsApp,back(){
         const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close();return true;}
         const popover=document.getElementById('popoverCategorias'),menu=document.getElementById('menuHeaderMais');
         if((popover&&!popover.hidden)||(menu&&!menu.hidden)){global.RHCabecalho?.close();return true;}
